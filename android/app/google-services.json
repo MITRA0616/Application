@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1060593634700",
+    "project_id": "mitra-aec2a",
+    "storage_bucket": "mitra-aec2a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1060593634700:android:32e57a57f3576b08929aa9",
+        "android_client_info": {
+          "package_name": "com.palindustries.mitra"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1060593634700-qfto35gg8rus44ge09pdpbf8q68ttkqq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.palindustries.mitra",
+            "certificate_hash": "d15282710bddd2c760bded751c9ddd3440b7a389"
+          }
+        },
+        {
+          "client_id": "1060593634700-lkr6cimcmhv6v2cv3kb3i6cdknlcvd9t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqASCcvatep0rpNfL2d7-ED6iXYzA_izg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1060593634700-lkr6cimcmhv6v2cv3kb3i6cdknlcvd9t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
