@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mitra/core/theme/opencode_theme.dart';
 
 class TypingIndicator extends StatefulWidget {
   const TypingIndicator({super.key});
@@ -10,39 +11,14 @@ class TypingIndicator extends StatefulWidget {
 class _TypingIndicatorState extends State<TypingIndicator>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _animation1;
-  late Animation<double> _animation2;
-  late Animation<double> _animation3;
 
   @override
   void initState() {
     super.initState();
-
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1200),
       vsync: this,
     )..repeat();
-
-    _animation1 = Tween<double>(begin: 0.4, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.5, curve: Curves.easeInOut),
-      ),
-    );
-
-    _animation2 = Tween<double>(begin: 0.4, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.2, 0.7, curve: Curves.easeInOut),
-      ),
-    );
-
-    _animation3 = Tween<double>(begin: 0.4, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.4, 0.9, curve: Curves.easeInOut),
-      ),
-    );
   }
 
   @override
@@ -51,45 +27,43 @@ class _TypingIndicatorState extends State<TypingIndicator>
     super.dispose();
   }
 
-  Widget _buildDot(Animation<double> animation) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, child) {
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: Colors.white70.withValues(alpha: animation.value),
-            shape: BoxShape.circle,
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvasParchment;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+    final dotColor = isDark ? OpenCodeColors.onDarkMute : OpenCodeColors.mute;
+
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFF2F2F2F),
-        borderRadius: BorderRadius.only(
-          topRight: Radius.circular(18),
-          topLeft: Radius.circular(18),
-          bottomRight: Radius.circular(18),
-        ),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 0.8),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text("", style: TextStyle(color: Colors.white70, fontSize: 15)),
-          const SizedBox(width: 10),
-          _buildDot(_animation1),
-          _buildDot(_animation2),
-          _buildDot(_animation3),
-        ],
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(3, (index) {
+              final delay = index * 0.2;
+              final progress = (_controller.value - delay) % 1.0;
+              final scale = 0.5 + (0.5 * (1 - (progress - 0.5).abs() * 2));
+
+              return Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: dotColor.withValues(alpha: 0.4 + (scale * 0.6)),
+                  shape: BoxShape.circle,
+                ),
+              );
+            }),
+          );
+        },
       ),
     );
   }

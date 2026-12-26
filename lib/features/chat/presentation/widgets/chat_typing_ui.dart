@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
+import 'package:mitra/core/theme/opencode_theme.dart';
 
 class ChatTypingUI extends StatefulWidget {
   const ChatTypingUI({super.key});
@@ -32,6 +34,11 @@ class _ChatTypingUIState extends State<ChatTypingUI> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? OpenCodeColors.surfaceDarkElevated : OpenCodeColors.surfaceSoft;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
@@ -41,38 +48,44 @@ class _ChatTypingUIState extends State<ChatTypingUI> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.grey[900],
-              borderRadius: BorderRadius.circular(32),
+              color: bgColor,
+              borderRadius: BorderRadius.circular(OpenCodeTheme.roundedSm),
+              border: Border.all(color: borderColor, width: 1.0),
             ),
-            height: 56,
+            height: 48,
             child: Row(
               children: [
-                const Icon(Icons.qr_code_scanner, color: Colors.white54),
-                const SizedBox(width: 10),
+                Text(
+                  '│ ',
+                  style: GoogleFonts.jetBrainsMono(
+                    color: OpenCodeColors.accent,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 Expanded(
                   child: Text(
                     'Ask anything$animatedDots',
-                    style: const TextStyle(color: Colors.white, fontSize: 16),
+                    style: GoogleFonts.jetBrainsMono(
+                      color: textColor,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
-                const Icon(Icons.graphic_eq, color: Colors.white54),
+                Text(
+                  '[ ↵ ]',
+                  style: GoogleFonts.jetBrainsMono(
+                    color: OpenCodeColors.mute,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          // Bottom Navigation Icons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: const [
-              Icon(Icons.search, size: 28, color: Colors.white),
-              Icon(Icons.language, size: 28, color: Colors.white),
-              Icon(Icons.brightness_2, size: 28, color: Colors.white),
-              Icon(Icons.radar, size: 28, color: Colors.white),
-            ],
-          ),
-          const SizedBox(height: 10),
         ],
       ),
     );
   }
 }
+

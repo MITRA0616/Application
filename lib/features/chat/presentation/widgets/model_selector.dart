@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:mitra/core/theme/opencode_theme.dart';
 
 class ModelSelector extends StatefulWidget {
   final Function(String) onModelSelected;
@@ -15,16 +17,8 @@ class ModelSelector extends StatefulWidget {
 }
 
 class _ModelSelectorState extends State<ModelSelector> {
-  final List<String> models = ['Mitra', 'GPT-4', 'Claude', 'Gemini', 'Deepseek'];
+  final List<String> models = ['GPT', 'Claude', 'Gemini', 'Nemotron', 'Llama'];
   late String _currentModel;
-
-  final Map<String, String> modelIcons = {
-    'Mitra': 'assets/icon/mitra.png',  // ✅ Make sure mitra.png is in assets/icon/
-    'GPT-4': 'assets/icon/gpt.png',
-    'Claude': 'assets/icon/claude.png',
-    'Gemini': 'assets/icon/gemini.png',
-    'Deepseek': 'assets/icon/deepseek.png',
-  };
 
   @override
   void initState() {
@@ -34,30 +28,36 @@ class _ModelSelectorState extends State<ModelSelector> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvasParchment;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        margin: const EdgeInsets.only(left: 16, top: 6, bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(color: Colors.white24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 4,
-              offset: Offset(0, 2),
-            ),
-          ],
+          color: bgColor,
+          borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+          border: Border.all(color: borderColor, width: 0.8),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
-            value: _currentModel,
-            icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white),
-            dropdownColor: Colors.grey.shade900,
-            borderRadius: BorderRadius.circular(16),
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+            value: models.contains(_currentModel) ? _currentModel : models.first,
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: isDark ? OpenCodeColors.onDarkMute : OpenCodeColors.mute,
+              size: 16,
+            ),
+            dropdownColor: isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvas,
+            borderRadius: BorderRadius.circular(OpenCodeTheme.roundedMd),
+            style: GoogleFonts.inter(
+              color: textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
             onChanged: (String? newValue) {
               if (newValue != null) {
                 setState(() => _currentModel = newValue);
@@ -66,35 +66,35 @@ class _ModelSelectorState extends State<ModelSelector> {
             },
             selectedItemBuilder: (BuildContext context) {
               return models.map((String model) {
-                return Row(
-                  children: [
-                    Image.asset(
-                      modelIcons[model]!,
-                      height: 20,
-                      width: 20,
-                      errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.image_not_supported, size: 20, color: Colors.white54),
+                return Center(
+                  child: Text(
+                    'Model: $model',
+                    style: GoogleFonts.inter(
+                      color: textColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
-                    const SizedBox(width: 6),
-                    Text(model),
-                  ],
+                  ),
                 );
               }).toList();
             },
             items: models.map((String model) {
+              final isSelected = model == _currentModel;
               return DropdownMenuItem<String>(
                 value: model,
                 child: Row(
                   children: [
-                    Image.asset(
-                      modelIcons[model]!,
-                      height: 24,
-                      width: 24,
-                      errorBuilder: (context, error, stackTrace) =>
-                      const Icon(Icons.image_not_supported, size: 24),
+                    Text(
+                      model,
+                      style: GoogleFonts.inter(
+                        color: isSelected ? OpenCodeColors.primary : (isDark ? OpenCodeColors.onDark : OpenCodeColors.ink),
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                        fontSize: 13.5,
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(model),
+                    const Spacer(),
+                    if (isSelected)
+                      const Icon(Icons.check_rounded, color: OpenCodeColors.primary, size: 16),
                   ],
                 ),
               );

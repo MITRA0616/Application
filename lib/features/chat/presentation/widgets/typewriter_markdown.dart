@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:mitra/features/chat/presentation/widgets/markdown_with_copy.dart';
 
 class TypewriterMarkdown extends StatefulWidget {
   final String data;
@@ -43,7 +43,7 @@ class _TypewriterMarkdownState extends State<TypewriterMarkdown> {
         });
       } else {
         timer.cancel();
-        widget.onFinished?.call(); // ✅ Call this once text is done
+        widget.onFinished?.call();
       }
     });
   }
@@ -56,6 +56,6 @@ class _TypewriterMarkdownState extends State<TypewriterMarkdown> {
 
   @override
   Widget build(BuildContext context) {
-    return MarkdownBody(data: _visibleText);
+    return MarkdownWithCopy(data: _visibleText);
   }
 }

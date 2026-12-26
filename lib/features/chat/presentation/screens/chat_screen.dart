@@ -1,6 +1,9 @@
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:mitra/core/theme/opencode_theme.dart';
+import 'package:mitra/core/theme/theme_provider.dart';
 import 'package:mitra/features/settings/presentation/screens/setting_page.dart';
 import 'package:mitra/core/database/database_helper.dart';
 import 'package:mitra/core/services/tts_service.dart';
@@ -174,6 +177,7 @@ class _ChatScreenState extends State<ChatScreen>
 
   Future<void> _initializeChat() async {
     await _loadSessions();
+    if (!mounted) return;
     if (_sessions.isEmpty) {
       await _createNewChat();
     } else {
@@ -186,6 +190,7 @@ class _ChatScreenState extends State<ChatScreen>
 
   Future<void> _loadSessions() async {
     final sessions = await DatabaseHelper().getSessions();
+    if (!mounted) return;
     setState(() => _sessions = sessions);
   }
 
@@ -193,14 +198,17 @@ class _ChatScreenState extends State<ChatScreen>
     final id = await DatabaseHelper().createSession(
       "New Chat ${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}",
     );
+    if (!mounted) return;
     setState(() => _currentChatId = id);
     await _loadSessions();
+    if (!mounted) return;
     _loadMessages();
   }
 
   Future<void> _switchChat(int chatId) async {
     // Stop voice activity when switching chats
     await _voiceController.stopAll();
+    if (!mounted) return;
 
     setState(() => _currentChatId = chatId);
     _loadMessages();
@@ -209,6 +217,7 @@ class _ChatScreenState extends State<ChatScreen>
   void _loadMessages() async {
     if (_currentChatId == null) return;
     final data = await DatabaseHelper().getMessages(_currentChatId!);
+    if (!mounted) return;
     setState(() {
       _messages.clear();
       _messages.addAll(
@@ -494,75 +503,79 @@ $userMessage""";
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isListening = _voiceController.isListening;
     final isSpeaking = _voiceController.isSpeaking;
     final isVoiceMode = _voiceController.isVoiceMode;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0D0F),
-      extendBodyBehindAppBar: true,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: ClipRRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: AppBar(
-              backgroundColor: Colors.white.withValues(alpha: 0.04),
-              elevation: 0,
-              title: Row(
-                children: [
-                  const Text(
-                    'Mitra AI',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 20,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  if (isVoiceMode) ...[
-                    const SizedBox(width: 8),
-                    _VoiceModeBadge(),
-                  ],
-                ],
+      backgroundColor: isDark ? OpenCodeColors.surfaceDark : OpenCodeColors.canvas,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Text(
+              'Mitra',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                letterSpacing: -0.4,
               ),
-              actions: [
-                LogoButton(
-                  onModelSelected: (selectedModel) async {
-                    setState(() => _selectedModel = selectedModel);
-                    debugPrint("✅ Model changed to $_selectedModel");
-                  },
-                  onLongPress: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MemoryInspectorScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ],
             ),
-          ),
+            if (isVoiceMode) ...[
+              const SizedBox(width: 8),
+              _VoiceModeBadge(),
+            ],
+          ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Toggle Theme',
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              size: 20,
+              color: isDark ? OpenCodeColors.onDark : OpenCodeColors.ink,
+            ),
+            onPressed: () {
+              final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+              themeProvider.toggleTheme();
+            },
+          ),
+          LogoButton(
+            onModelSelected: (selectedModel) async {
+              setState(() => _selectedModel = selectedModel);
+              debugPrint("✅ Model changed to $_selectedModel");
+            },
+            onLongPress: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const MemoryInspectorScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
-        top: false,
         child: Stack(
           children: [
             Column(
               children: [
-                // Space for the blurred AppBar
-                SizedBox(height: MediaQuery.of(context).padding.top + 56),
-
                 // ── Messages ─────────────────────────
                 Expanded(
                   child: _messages.isEmpty
-                      ? _EmptyState(isVoiceMode: isVoiceMode)
+                      ? _EmptyState(
+                          isVoiceMode: isVoiceMode,
+                          onSelectPrompt: (prompt) {
+                            _controller.text = prompt;
+                            _handleSend();
+                          },
+                        )
                       : ListView.builder(
                           controller: _scrollController,
                           reverse: true,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
+                            horizontal: 8,
                             vertical: 10,
                           ),
                           itemCount: _messages.length,
@@ -610,7 +623,7 @@ $userMessage""";
               ],
             ),
 
-            // ── Scroll to bottom (glass) ─────────────
+            // ── Scroll to bottom button ─────────────
             if (_showScrollToBottomBtn)
               Positioned(
                 bottom: 84,
@@ -619,25 +632,41 @@ $userMessage""";
                 child: Center(
                   child: GestureDetector(
                     onTap: _scrollToBottom,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.08),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvasParchment,
+                        borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+                        border: Border.all(
+                          color: isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline,
+                          width: 0.8,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.arrow_downward_rounded,
+                            size: 15,
+                            color: isDark ? OpenCodeColors.onDark : OpenCodeColors.ink,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Jump to Latest',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? OpenCodeColors.onDark : OpenCodeColors.ink,
                             ),
                           ),
-                          child: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white.withValues(alpha: 0.7),
-                            size: 22,
-                          ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
@@ -651,213 +680,177 @@ $userMessage""";
   }
 
   // ─────────────────────────────────────────────
-  // Drawer
+  // Drawer (Apple Sidebar Design)
   // ─────────────────────────────────────────────
 
   Widget _buildDrawer() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final drawerBg = isDark ? OpenCodeColors.surfaceDark : OpenCodeColors.canvas;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+    final muteColor = isDark ? OpenCodeColors.onDarkMute : OpenCodeColors.mute;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+
     return Drawer(
-      backgroundColor: const Color(0xFF111114),
+      backgroundColor: drawerBg,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(20),
+          bottomRight: Radius.circular(20),
+        ),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // ── Glass header ───────────────────────────
+          // ── Header ───────────────────────────
           Container(
             width: double.infinity,
             padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 24,
+              top: MediaQuery.of(context).padding.top + 20,
               left: 20,
               right: 20,
-              bottom: 20,
+              bottom: 18,
             ),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: 0.06),
-                  Colors.white.withValues(alpha: 0.02),
-                ],
-              ),
               border: Border(
-                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                bottom: BorderSide(color: borderColor, width: 0.8),
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Mitra AI',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
+                Text(
+                  'Mitra Intelligence',
+                  style: GoogleFonts.inter(
+                    color: textColor,
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Multi-Chat • Voice Enabled',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.45),
-                    fontSize: 12,
-                    letterSpacing: 0.3,
+                  'Conversations & History',
+                  style: GoogleFonts.inter(
+                    color: muteColor,
+                    fontSize: 13,
                   ),
                 ),
               ],
             ),
           ),
 
-          // ── New chat button ────────────────────────
+          // ── New chat pill button ───────────────────
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton.icon(
+                onPressed: () {
                   Navigator.pop(context);
                   _createNewChat();
                 },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: Text(
+                  'New Chat',
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
                   ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.greenAccent.withValues(alpha: 0.20),
-                    ),
-                    color: Colors.greenAccent.withValues(alpha: 0.06),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: OpenCodeColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.add_circle_outline_rounded,
-                        color: Colors.greenAccent.withValues(alpha: 0.8),
-                        size: 22,
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'New Chat',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                  ),
+                  elevation: 0,
                 ),
               ),
             ),
           ),
 
-          Divider(color: Colors.white.withValues(alpha: 0.06), height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Text(
+              'RECENT SESSIONS',
+              style: GoogleFonts.inter(
+                color: muteColor,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
 
           // ── Session list ───────────────────────────
           Expanded(
             child: _sessions.isEmpty
                 ? Center(
                     child: Text(
-                      "No chats yet",
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.3),
+                      "No saved chats",
+                      style: GoogleFonts.inter(
+                        color: muteColor,
+                        fontSize: 14,
                       ),
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     itemCount: _sessions.length,
                     itemBuilder: (context, index) {
                       final session = _sessions[index];
                       final isSelected = session['id'] == _currentChatId;
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 2,
+                      return Container(
+                        margin: const EdgeInsets.symmetric(vertical: 3),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? (isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvasParchment)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(OpenCodeTheme.roundedMd),
+                          border: isSelected
+                              ? Border.all(color: isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline, width: 0.8)
+                              : null,
                         ),
                         child: Material(
                           color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                            leading: Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 17,
+                              color: isSelected ? OpenCodeColors.primary : muteColor,
+                            ),
+                            title: Text(
+                              session['title'] ?? 'Chat',
+                              style: GoogleFonts.inter(
+                                color: isSelected ? (isDark ? OpenCodeColors.onDark : OpenCodeColors.ink) : muteColor,
+                                fontSize: 14,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             onTap: () {
                               Navigator.pop(context);
                               _switchChat(session['id']);
                             },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeOutCubic,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(12),
-                                color: isSelected
-                                    ? Colors.white.withValues(alpha: 0.07)
-                                    : Colors.transparent,
-                                border: isSelected
-                                    ? Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.10,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.chat_bubble_outline_rounded,
-                                    size: 18,
-                                    color: isSelected
-                                        ? Colors.greenAccent.withValues(
-                                            alpha: 0.8,
-                                          )
-                                        : Colors.white.withValues(alpha: 0.4),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      session['title'] ?? 'Chat',
-                                      style: TextStyle(
-                                        color: isSelected
-                                            ? Colors.white
-                                            : Colors.white.withValues(
-                                                alpha: 0.6,
-                                              ),
-                                        fontSize: 14,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () async {
-                                      await DatabaseHelper().deleteSession(
-                                        session['id'],
-                                      );
-                                      await _loadSessions();
-                                      if (_currentChatId == session['id']) {
-                                        if (_sessions.isNotEmpty) {
-                                          _switchChat(_sessions.first['id']);
-                                        } else {
-                                          await _createNewChat();
-                                        }
-                                      }
-                                    },
-                                    child: Icon(
-                                      Icons.close_rounded,
-                                      size: 16,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.2,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 16),
+                              color: muteColor,
+                              onPressed: () async {
+                                await DatabaseHelper().deleteSession(session['id']);
+                                await _loadSessions();
+                                if (_currentChatId == session['id']) {
+                                  if (_sessions.isNotEmpty) {
+                                    _switchChat(_sessions.first['id']);
+                                  } else {
+                                    await _createNewChat();
+                                  }
+                                }
+                              },
                             ),
                           ),
                         ),
@@ -866,11 +859,25 @@ $userMessage""";
                   ),
           ),
 
-          Divider(color: Colors.white.withValues(alpha: 0.06), height: 1),
+          Divider(color: borderColor, height: 1),
 
           // ── Bottom actions ─────────────────────────
           _DrawerTile(
-            icon: Icons.settings_rounded,
+            icon: Icons.palette_outlined,
+            label: 'Appearance: ${Provider.of<ThemeProvider>(context).themeMode == ThemeMode.light ? 'Light' : Provider.of<ThemeProvider>(context).themeMode == ThemeMode.dark ? 'Dark' : 'Auto'}',
+            onTap: () {
+              final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+              if (themeProvider.themeMode == ThemeMode.light) {
+                themeProvider.setThemeMode(ThemeMode.dark);
+              } else if (themeProvider.themeMode == ThemeMode.dark) {
+                themeProvider.setThemeMode(ThemeMode.system);
+              } else {
+                themeProvider.setThemeMode(ThemeMode.light);
+              }
+            },
+          ),
+          _DrawerTile(
+            icon: Icons.settings_outlined,
             label: 'Settings',
             onTap: () {
               Navigator.pop(context);
@@ -881,21 +888,24 @@ $userMessage""";
             },
           ),
           _DrawerTile(
-            icon: Icons.memory_rounded,
-            label: 'Clear Memories',
-            color: const Color(0xFFFF5252),
+            icon: Icons.delete_outline_rounded,
+            label: 'Clear All Memories',
+            color: OpenCodeColors.danger,
             onTap: () async {
               Navigator.pop(context);
               final messenger = ScaffoldMessenger.of(context);
               await _memoryManager.clearAllMemories();
               messenger.showSnackBar(
                 SnackBar(
-                  content: const Text("All memories cleared."),
-                  backgroundColor: Colors.white.withValues(alpha: 0.12),
+                  content: Text(
+                    "All memories cleared.",
+                    style: GoogleFonts.inter(),
+                  ),
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OpenCodeTheme.roundedSm),
                   ),
+                  backgroundColor: OpenCodeColors.surfaceDark,
                 ),
               );
             },
@@ -907,42 +917,49 @@ $userMessage""";
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// Helper sub-widgets
-// ─────────────────────────────────────────────────────────
-
-/// Drawer list tile with glass styling.
 class _DrawerTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
   final VoidCallback onTap;
 
   const _DrawerTile({
     required this.icon,
     required this.label,
-    this.color = Colors.white70,
+    this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = color ?? (isDark ? OpenCodeColors.onDark : OpenCodeColors.ink);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, color: color, size: 20),
-                const SizedBox(width: 14),
-                Text(label, style: TextStyle(color: color, fontSize: 14.5)),
-              ],
-            ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(OpenCodeTheme.roundedMd),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: color ?? OpenCodeColors.primary,
+                size: 20,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: GoogleFonts.inter(
+                  color: textColor,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.1,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -950,7 +967,6 @@ class _DrawerTile extends StatelessWidget {
   }
 }
 
-/// Pulsing "VOICE MODE" glass badge in the AppBar.
 class _VoiceModeBadge extends StatefulWidget {
   @override
   State<_VoiceModeBadge> createState() => _VoiceModeBadgeState();
@@ -966,12 +982,11 @@ class _VoiceModeBadgeState extends State<_VoiceModeBadge>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1000),
     )..repeat(reverse: true);
-    _fade = Tween<double>(
-      begin: 0.4,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+    _fade = Tween<double>(begin: 0.4, end: 1.0).animate(
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
+    );
   }
 
   @override
@@ -984,110 +999,136 @@ class _VoiceModeBadgeState extends State<_VoiceModeBadge>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _fade,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Colors.deepPurpleAccent.withValues(alpha: 0.15),
-                  Colors.purpleAccent.withValues(alpha: 0.10),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.deepPurpleAccent.withValues(alpha: 0.35),
-                width: 1,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: OpenCodeColors.primary.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+          border: Border.all(color: OpenCodeColors.primary, width: 0.8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: OpenCodeColors.primary,
+                shape: BoxShape.circle,
               ),
             ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.hearing_rounded,
-                  color: Colors.deepPurpleAccent,
-                  size: 11,
-                ),
-                SizedBox(width: 4),
-                Text(
-                  'VOICE',
-                  style: TextStyle(
-                    color: Colors.deepPurpleAccent,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-              ],
+            const SizedBox(width: 4),
+            Text(
+              'LIVE',
+              style: GoogleFonts.inter(
+                color: OpenCodeColors.primary,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Empty state with glass card.
 class _EmptyState extends StatelessWidget {
   final bool isVoiceMode;
-  const _EmptyState({required this.isVoiceMode});
+  final Function(String) onSelectPrompt;
+
+  const _EmptyState({
+    required this.isVoiceMode,
+    required this.onSelectPrompt,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+    final muteColor = isDark ? OpenCodeColors.onDarkMute : OpenCodeColors.mute;
+
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              "Hi, I’m Mitra 👋",
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: OpenCodeColors.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: OpenCodeColors.primary,
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'How can I help you today?',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
+              style: GoogleFonts.inter(
+                color: textColor,
+                fontSize: 24,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.5,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
-              "Ask me anything, automate tasks, or just explore I'm here for you.",
+              'Ask a question, brainstorm ideas, analyze data, or speak hands-free.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-                height: 1.5,
+              style: GoogleFonts.inter(
+                color: muteColor,
+                fontSize: 14.5,
+                height: 1.4,
               ),
             ),
+            const SizedBox(height: 24),
+
+            // Prompt suggestion pills
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                _PromptChip(
+                  label: 'Explain quantum computing',
+                  onTap: () => onSelectPrompt('Explain quantum computing simply'),
+                ),
+                _PromptChip(
+                  label: 'Write clean Python code',
+                  onTap: () => onSelectPrompt('Write a clean Python script for async data fetching'),
+                ),
+                _PromptChip(
+                  label: 'Brainstorm product names',
+                  onTap: () => onSelectPrompt('Brainstorm innovative product names for an AI productivity app'),
+                ),
+              ],
+            ),
+
             if (isVoiceMode) ...[
-              const SizedBox(height: 30),
+              const SizedBox(height: 20),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.deepPurpleAccent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.deepPurpleAccent.withValues(alpha: 0.2),
-                  ),
+                  color: OpenCodeColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+                  border: Border.all(color: OpenCodeColors.primary, width: 0.8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.mic_none_rounded,
-                      color: Colors.deepPurpleAccent.withValues(alpha: 0.8),
-                      size: 20,
-                    ),
+                    const Icon(Icons.mic_rounded, color: OpenCodeColors.primary, size: 16),
                     const SizedBox(width: 8),
-                    const Text(
-                      "Voice Mode Active",
-                      style: TextStyle(
-                        color: Colors.deepPurpleAccent,
+                    Text(
+                      'Voice Mode active — speak now or type below',
+                      style: GoogleFonts.inter(
+                        color: OpenCodeColors.primary,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1102,3 +1143,41 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
+
+class _PromptChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _PromptChip({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chipBg = isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvasParchment;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: chipBg,
+          borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+          border: Border.all(color: borderColor, width: 0.8),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.inter(
+            color: textColor,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+

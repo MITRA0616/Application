@@ -7,6 +7,8 @@ import 'package:mitra/features/chat/presentation/screens/chat_screen.dart';
 import 'package:mitra/core/theme/theme_provider.dart';
 import 'package:mitra/features/onboarding/presentation/screens/onboarding_screen.dart';
 
+import 'package:mitra/core/theme/opencode_theme.dart';
+
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
@@ -26,17 +28,13 @@ class MitraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+
     return MaterialApp(
       title: 'Mitra Chatbot',
-      theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF121212),
-        primaryColor: Colors.blueAccent,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.all(Radius.circular(50)),
-          ),
-        ),
-      ),
+      theme: OpenCodeTheme.lightTheme,
+      darkTheme: OpenCodeTheme.darkTheme,
+      themeMode: themeProvider.themeMode,
       navigatorKey: navigatorKey,
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),

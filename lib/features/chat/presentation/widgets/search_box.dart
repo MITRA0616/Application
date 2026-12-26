@@ -1,5 +1,6 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:mitra/core/theme/opencode_theme.dart';
 import 'package:mitra/features/chat/presentation/widgets/mic_button.dart';
 
 class SearchBox extends StatelessWidget {
@@ -36,173 +37,155 @@ class SearchBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final containerBg = isDark ? OpenCodeColors.surfaceDarkTile2 : OpenCodeColors.canvasParchment;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+    final hintColor = isDark ? OpenCodeColors.onDarkMute : OpenCodeColors.mute;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         // ── Status pill (listening / speaking) ─────────
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 400),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.3),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-              )),
-              child: child,
-            ),
-          ),
+          duration: const Duration(milliseconds: 300),
           child: isListening
-              ? _GlassPill(
+              ? _AppleStatusPill(
                   key: const ValueKey('listen_pill'),
+                  label: 'Listening...',
                   icon: Icons.mic_rounded,
-                  color: const Color(0xFFFF5252),
-                  child: const _AnimatedDots(label: 'Listening'),
+                  color: OpenCodeColors.danger,
                 )
               : isSpeaking
-                  ? _GlassPill(
+                  ? _AppleStatusPill(
                       key: const ValueKey('speak_pill'),
+                      label: 'Mitra is speaking...',
                       icon: Icons.volume_up_rounded,
-                      color: const Color(0xFF69F0AE),
-                      child: const Text(
-                        'Mitra is speaking…',
-                        style: TextStyle(
-                          color: Color(0xFF69F0AE),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                      color: OpenCodeColors.success,
                     )
                   : const SizedBox.shrink(key: ValueKey('no_pill')),
         ),
 
-        // ── Input bar ──────────────────────────────────
+        // ── Apple Pill Search Bar ──────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeOutCubic,
-                height: 56,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isListening
-                        ? [
-                            const Color(0xFFFF5252).withValues(alpha: 0.10),
-                            const Color(0xFFFF5252).withValues(alpha: 0.05),
-                          ]
-                        : isVoiceMode
-                            ? [
-                                Colors.deepPurpleAccent.withValues(alpha: 0.10),
-                                Colors.deepPurpleAccent.withValues(alpha: 0.05),
-                              ]
-                            : [
-                                Colors.white.withValues(alpha: 0.08),
-                                Colors.white.withValues(alpha: 0.04),
-                              ],
-                  ),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(
-                    color: isListening
-                        ? const Color(0xFFFF5252).withValues(alpha: 0.35)
-                        : isVoiceMode
-                            ? Colors.deepPurpleAccent.withValues(alpha: 0.30)
-                            : Colors.white.withValues(alpha: 0.12),
-                    width: 1.2,
-                  ),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              color: containerBg,
+              borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+              border: Border.all(
+                color: isListening
+                    ? OpenCodeColors.danger
+                    : isVoiceMode
+                        ? OpenCodeColors.primary
+                        : borderColor,
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
                 ),
-                child: Row(
-                  children: [
-                    // ── Text field ───────────────────────
-                    Expanded(
-                      child: TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        onSubmitted: (_) => onSend(),
-                        enabled: !isListening,
-                        style: const TextStyle(color: Colors.white, fontSize: 15.5),
-                        decoration: InputDecoration(
-                          hintText: isListening
-                              ? 'Listening…'
-                              : isSpeaking
-                                  ? 'Speaking…'
-                                  : 'Ask anything',
-                          hintStyle: TextStyle(
-                            color: isListening
-                                ? const Color(0xFFFF8A80)
-                                : Colors.white.withValues(alpha: 0.4),
-                            fontSize: 15.5,
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 16,
-                          ),
-                        ),
+              ],
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 8),
+                // ── Text input field ─────────────────
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    onSubmitted: (_) => onSend(),
+                    enabled: !isListening,
+                    style: GoogleFonts.inter(
+                      color: textColor,
+                      fontSize: 15.5,
+                      letterSpacing: -0.2,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: isListening
+                          ? 'Listening...'
+                          : isSpeaking
+                              ? 'Speaking...'
+                              : 'Ask Mitra anything...',
+                      hintStyle: GoogleFonts.inter(
+                        color: hintColor,
+                        fontSize: 15,
+                        letterSpacing: -0.2,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
                       ),
                     ),
+                  ),
+                ),
 
-                    // ── Stop typing button ───────────────
-                    if (isTyping)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _GlassIconButton(
-                          icon: Icons.stop_rounded,
-                          color: Colors.white,
-                          fillColor: Colors.white.withValues(alpha: 0.15),
-                          onTap: onStopTyping,
-                        ),
-                      ),
+                // ── Stop typing button ───────────────
+                if (isTyping)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: IconButton(
+                      onPressed: onStopTyping,
+                      icon: const Icon(Icons.stop_circle_rounded, color: OpenCodeColors.danger, size: 30),
+                      tooltip: 'Stop',
+                    ),
+                  ),
 
-                    // ── Send button ──────────────────────
-                    if (showSendButton && !isListening)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: FadeTransition(
-                          opacity: sendBtnOpacityAnimation,
-                          child: ScaleTransition(
-                            scale: sendBtnScaleAnimation,
-                            child: _GlassIconButton(
-                              icon: Icons.arrow_upward_rounded,
-                              color: Colors.black,
-                              fillColor: Colors.white.withValues(alpha: 0.9),
-                              onTap: onSend,
+                // ── Send button ──────────────────────
+                if (showSendButton && !isListening)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: FadeTransition(
+                      opacity: sendBtnOpacityAnimation,
+                      child: ScaleTransition(
+                        scale: sendBtnScaleAnimation,
+                        child: InkWell(
+                          onTap: onSend,
+                          borderRadius: BorderRadius.circular(OpenCodeTheme.roundedFull),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: const BoxDecoration(
+                              color: OpenCodeColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.arrow_upward_rounded,
+                              color: Colors.white,
+                              size: 20,
                             ),
                           ),
                         ),
                       ),
+                    ),
+                  ),
 
-                    // ── Mic + Voice Mode buttons ─────────
-                    if (!showSendButton || isListening) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(right: 2, left: 4),
-                        child: MicButton(
-                          isListening: isListening,
-                          isSpeaking: isSpeaking,
-                          onTap: onToggleVoiceInput,
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _VoiceModeToggle(
-                          isActive: isVoiceMode,
-                          onTap: onToggleVoiceMode,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+                // ── Mic + Voice Mode buttons ─────────
+                if (!showSendButton || isListening) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: MicButton(
+                      isListening: isListening,
+                      isSpeaking: isSpeaking,
+                      onTap: onToggleVoiceInput,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _VoiceModeToggle(
+                      isActive: isVoiceMode,
+                      onTap: onToggleVoiceMode,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
@@ -211,143 +194,47 @@ class SearchBox extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-// Glass sub-widgets
-// ─────────────────────────────────────────────────────────
-
-/// Frosted floating pill indicator (listening / speaking).
-class _GlassPill extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final Widget child;
-
-  const _GlassPill({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: color.withValues(alpha: 0.25), width: 1),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: color, size: 14),
-                const SizedBox(width: 6),
-                child,
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Animated dots: "Listening.", "Listening..", "Listening..."
-class _AnimatedDots extends StatefulWidget {
+class _AppleStatusPill extends StatelessWidget {
   final String label;
-  const _AnimatedDots({required this.label});
-
-  @override
-  State<_AnimatedDots> createState() => _AnimatedDotsState();
-}
-
-class _AnimatedDotsState extends State<_AnimatedDots>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  int _dots = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    )..addStatusListener((s) {
-        if (s == AnimationStatus.completed) {
-          setState(() => _dots = (_dots % 3) + 1);
-          _ctrl.forward(from: 0);
-        }
-      });
-    _ctrl.forward();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      '${widget.label}${'.' * _dots}',
-      style: const TextStyle(
-        color: Color(0xFFFF8A80),
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-      ),
-    );
-  }
-}
-
-/// Small glass circle button (stop, send).
-class _GlassIconButton extends StatelessWidget {
   final IconData icon;
   final Color color;
-  final Color fillColor;
-  final VoidCallback onTap;
 
-  const _GlassIconButton({
+  const _AppleStatusPill({
+    super.key,
+    required this.label,
     required this.icon,
     required this.color,
-    required this.fillColor,
-    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: fillColor,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.15),
-                width: 1,
-              ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(OpenCodeTheme.roundedPill),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 0.8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: GoogleFonts.inter(
+              color: color,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
             ),
-            child: Icon(icon, color: color, size: 22),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-/// Voice Mode toggle — frosted glass with purple aura.
 class _VoiceModeToggle extends StatelessWidget {
   final bool isActive;
   final VoidCallback onTap;
@@ -356,58 +243,27 @@ class _VoiceModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              gradient: isActive
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Colors.deepPurpleAccent.withValues(alpha: 0.25),
-                        Colors.purpleAccent.withValues(alpha: 0.15),
-                      ],
-                    )
-                  : null,
-              color: isActive ? null : Colors.white.withValues(alpha: 0.06),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isActive
-                    ? Colors.deepPurpleAccent.withValues(alpha: 0.45)
-                    : Colors.white.withValues(alpha: 0.10),
-                width: 1.2,
-              ),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: Colors.deepPurpleAccent.withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : [],
-            ),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: Icon(
-                isActive ? Icons.hearing_rounded : Icons.hearing_disabled_rounded,
-                key: ValueKey(isActive),
-                color: isActive
-                    ? Colors.deepPurpleAccent
-                    : Colors.white.withValues(alpha: 0.4),
-                size: 18,
-              ),
-            ),
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: isActive
+              ? OpenCodeColors.primary
+              : (isDark ? OpenCodeColors.surfaceDarkTile1 : OpenCodeColors.canvas),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: isActive ? OpenCodeColors.primary : (isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline),
+            width: 0.8,
           ),
+        ),
+        child: Icon(
+          Icons.record_voice_over_rounded,
+          size: 18,
+          color: isActive ? Colors.white : (isDark ? OpenCodeColors.onDark : OpenCodeColors.ink),
         ),
       ),
     );

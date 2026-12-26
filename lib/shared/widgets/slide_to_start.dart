@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:mitra/core/theme/opencode_theme.dart';
 import 'dart:math';
 
 class SlideToStart extends StatefulWidget {
@@ -13,11 +15,11 @@ class SlideToStart extends StatefulWidget {
   const SlideToStart({
     super.key,
     required this.onSubmit,
-    this.text = "Slide to Start",
-    this.baseColor = Colors.white,
-    this.iconColor = const Color(0xFF0f3460),
-    this.textColor = const Color(0xFF0f3460),
-    this.height = 60,
+    this.text = "[ Slide to Start ]",
+    this.baseColor = OpenCodeColors.surfaceDark,
+    this.iconColor = OpenCodeColors.onDark,
+    this.textColor = OpenCodeColors.onDark,
+    this.height = 48,
     this.width = 280,
   });
 
@@ -36,15 +38,9 @@ class _SlideToStartState extends State<SlideToStart>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: widget.baseColor.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(widget.height / 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: Offset(0, 5),
-          ),
-        ],
+        color: OpenCodeColors.surfaceDark,
+        borderRadius: BorderRadius.circular(OpenCodeTheme.roundedSm),
+        border: Border.all(color: OpenCodeColors.hairlineStrong, width: 1.0),
       ),
       child: Stack(
         children: [
@@ -54,11 +50,10 @@ class _SlideToStartState extends State<SlideToStart>
               opacity: max(0, 1 - (2 * _dragValue).clamp(0.0, 1.0)),
               child: Text(
                 widget.text,
-                style: TextStyle(
-                  color: widget.textColor.withValues(alpha: 0.8),
-                  fontSize: 18,
+                style: GoogleFonts.jetBrainsMono(
+                  color: widget.textColor,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
                 ),
               ),
             ),
@@ -97,17 +92,21 @@ class _SlideToStartState extends State<SlideToStart>
                   alignment: Alignment.centerLeft,
                   padding: EdgeInsets.only(left: _dragValue * maxDrag),
                   child: Container(
-                    height: widget.height,
-                    width: widget.height, // Circular thumb
+                    height: widget.height - 4,
+                    width: widget.height - 4,
+                    margin: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: widget.iconColor,
-                      shape: BoxShape.circle,
+                      color: OpenCodeColors.onDark,
+                      borderRadius: BorderRadius.circular(OpenCodeTheme.roundedSm),
                     ),
-                    child: Center(
-                      child: Icon(
-                        Icons.keyboard_arrow_right_rounded,
-                        color: Colors.white,
-                        size: 32,
+                    child: const Center(
+                      child: Text(
+                        "→",
+                        style: TextStyle(
+                          color: OpenCodeColors.surfaceDark,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),

@@ -1,11 +1,11 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:mitra/core/theme/opencode_theme.dart';
 
 class GlassPill extends StatelessWidget {
   final String modelName;
   final String? iconPath;
   final VoidCallback onTap;
-
 
   const GlassPill({
     super.key,
@@ -16,56 +16,44 @@ class GlassPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? OpenCodeColors.surfaceDarkElevated : OpenCodeColors.surfaceSoft;
+    final textColor = isDark ? OpenCodeColors.onDark : OpenCodeColors.ink;
+    final borderColor = isDark ? OpenCodeColors.hairlineDark : OpenCodeColors.hairline;
+
     return GestureDetector(
       onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            width: 130,
-            height: 45,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(OpenCodeTheme.roundedSm),
+          border: Border.all(color: borderColor, width: 1.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (iconPath != null)
+              Image.asset(
+                iconPath!,
+                height: 18,
+                width: 18,
+                errorBuilder: (_, __, ___) => Icon(
+                  Icons.memory,
+                  size: 16,
+                  color: textColor,
                 ),
-              ],
+              ),
+            if (iconPath != null) const SizedBox(width: 8),
+            Text(
+              '[ $modelName ]',
+              style: GoogleFonts.jetBrainsMono(
+                color: textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
             ),
-            child: Row(
-              children: [
-                const SizedBox(width: 12),
-                if (iconPath != null)
-                  Image.asset(
-                    iconPath!,
-                    height: 20,
-                    width: 20,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.image_not_supported,
-                      size: 20,
-                      color: Colors.white54,
-                    ),
-                  ),
-                if (iconPath != null) const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    modelName,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );
